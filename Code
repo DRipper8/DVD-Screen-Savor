@@ -1,0 +1,159 @@
+import pygame
+import sys
+
+# background Colour
+BACKGROUND_COLOUR = (0, 0, 0)
+
+# name of the Picture
+PICTURE_DATA = "siki.png"
+
+# Picture scaling
+# 1.0 = original size, 0.5 = half size, 0.25 = a quarter of the size
+PICTURE_SCALE = 0.5
+
+# Speed of Picture
+SPEED_X = 2
+SPEED_Y = 2
+
+# FPS
+FPS = 30
+
+# GLOW & EFFECT SETTINGS
+# The colour the image should glow in (RGB). Adjust this to your logo!
+GLOW_CYAN = (0, 255, 255)
+GLOW_MAGENTA = (255, 0, 255)
+
+# Maximum glow intensity (0 = invisible, 255 = fully solid)
+MAX_GLOW_ALPHA = 160
+
+# How fast the glow fades out (higher = faster)
+GLOW_FADE_SPEED = 6
+
+
+# ----------------------------------------
+
+def create_glow_image(original_image, color):
+
+    # Creates a silhouette of the image in the specified color.
+    # Uses the original's alpha (transparency) but recolors all pixels.
+
+    glow_img = original_image.copy()
+    # Using pygame.BLEND_RGB_MULT to multiply the colour over the whole image
+    # while preserving the transparency (alpha).
+    glow_img.fill(color, special_flags=pygame.BLEND_RGB_MULT)
+    return glow_img
+
+
+def main():
+    pygame.init()
+
+    # Fullscreen mode
+    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+    WINDOWS_WIDTH = screen.get_width()
+    WINDOWS_HEIGHT = screen.get_height()
+
+    pygame.display.set_caption("DVD Screen Savor")
+    clock = pygame.time.Clock()
+
+    # Loading Picture
+    try:
+        logo_original = pygame.image.load(PICTURE_DATA).convert_alpha()
+    except FileNotFoundError:
+        print(f"Error: The Picture '{PICTURE_DATA}' couldn't be loaded")
+        sys.exit()
+
+    # Scale the image
+    if PICTURE_SCALE != 1.0:
+        new_width = int(logo_original.get_width() * PICTURE_SCALE)
+        new_height = int(logo_original.get_height() * PICTURE_SCALE)
+        logo = pygame.transform.smoothscale(logo_original, (new_width, new_height))
+    else:
+        logo = logo_original
+
+    # Prepare the glow image
+    # We make it 15% larger for the halo effect
+    glow_size = (int(logo.get_width() * 1.15), int(logo.get_height() * 1.15))
+    logo_for_glow = pygame.transform.smoothscale(logo_original, glow_size)
+
+    # Pre-render both glow effects at startup
+    glow_surface_cyan = create_glow_image(logo_for_glow, GLOW_CYAN)
+    glow_surface_magenta = create_glow_image(logo_for_glow, GLOW_MAGENTA)
+
+    # This variable will hold the glow texture currently in use
+    current_glow_surface = glow_surface_cyan
+
+    logo_rect = logo.get_rect()
+    logo_rect.center = (WINDOWS_WIDTH // 2, WINDOWS_HEIGHT // 2)
+
+    current_speed_x = SPEED_X
+    current_speed_y = SPEED_Y
+
+    # Variables for the glow status
+    current_glow_alpha = 0
+
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    pygame.quit()
+                    sys.exit()
+
+        logo_rect.x += current_speed_x
+        logo_rect.y += current_speed_y
+
+        # Check collisions
+        hit_x = False
+        hit_y = False
+
+        if logo_rect.left <= 0 or logo_rect.right >= WINDOWS_WIDTH:
+            current_speed_x = -current_speed_x
+            hit_x = True
+
+        if logo_rect.top <= 0 or logo_rect.bottom >= WINDOWS_HEIGHT:
+            current_speed_y = -current_speed_y
+            hit_y = True
+
+        # EFFECT LOGIC
+
+        # 1. Corner hit (both axes at the same time)
+        if hit_x and hit_y:
+            current_glow_surface = glow_surface_magenta  # Switch glow to magenta
+            current_glow_alpha = MAX_GLOW_ALPHA  # Trigger the glow pulse
+
+            # 2. Normal hit (only one axis)
+        elif hit_x or hit_y:
+            current_glow_surface = glow_surface_cyan  # Switch glow to cyan
+            current_glow_alpha = MAX_GLOW_ALPHA  # Trigger the glow pulse
+
+            # --- DRAWING ---
+        screen.fill(BACKGROUND_COLOUR)
+
+        # If the glow is active, draw it
+        if current_glow_alpha > 0:
+            # Adjust transparency for this frame
+            current_glow_surface.set_alpha(current_glow_alpha)
+
+            # Center the position behind the normal logo
+            glow_rect = current_glow_surface.get_rect()
+            glow_rect.center = logo_rect.center
+
+            # Draw the active glow surface (either cyan or magenta)
+            screen.blit(current_glow_surface, glow_rect)
+
+            # Fade out the glow for the next frame
+            current_glow_alpha -= GLOW_FADE_SPEED
+            if current_glow_alpha < 0:
+                current_glow_alpha = 0
+
+        # Draw normal logo (on top of the glow)
+        screen.blit(logo, logo_rect)
+
+        pygame.display.flip()
+        clock.tick(FPS)
+
+if __name__ == "__main__":
+        main()
