@@ -98,9 +98,8 @@ def main():
                 sys.exit()
 
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    pygame.quit()
-                    sys.exit()
+                pygame.quit()
+                sys.exit()
 
         logo_rect.x += current_speed_x
         logo_rect.y += current_speed_y
