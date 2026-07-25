@@ -5,4 +5,4 @@ The Picture is called "Siki" by Sikisystems.
 It should be easily replaced. But the glow is manually cyan (like the Logo of Siki) and not like the corners of the picture because wanted to keep the computational load low.
 
 Make sure you download the file and put it in the project folder.
-When the code is running, you can close it by pressing "esc" on your keyboard.
+When the code is running, you can close it by pressing any key on your keyboard.
